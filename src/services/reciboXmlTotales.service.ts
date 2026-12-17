@@ -14,18 +14,33 @@ class ReciboXmlTotalesService {
       moneda = 'PYG';
     }
 
-    let sumaMontos = +data.total;
-    if (data.documentoAsociado) {
-      sumaMontos = 0;
-      if (Array.isArray(data.documentoAsociado)) {
-        for (let i = 0; i < data.documentoAsociado.length; i++) {
-          let montoNumerico = +data.documentoAsociado[i]['monto'];
-          sumaMontos += parseFloat(montoNumerico.toFixed(config.decimals));
-        }
-      } else {
-        let montoNumerico = +data.documentoAsociado['monto'];
+    //El Total del Recibo corresponde a lo efectivamente cobrado, y puede ser diferente a la suma de los
+    //montos de los Documentos Asociados (los montos de cada Documento Asociado no se modifican).
+    //- Si se especifica data.total (incluso 0), siempre se respeta.
+    //- Si NO se especifica (null, undefined o vacío), se calcula como la suma de los Documentos Asociados.
+    //- Si no hay Documentos Asociados, data.total es obligatorio y debe ser mayor a cero.
+    const documentos: any[] = !data.documentoAsociado
+      ? []
+      : Array.isArray(data.documentoAsociado)
+        ? data.documentoAsociado
+        : [data.documentoAsociado];
+    const totalEspecificado = data.total !== undefined && data.total !== null && data.total !== '';
+
+    let sumaMontos = 0;
+    if (totalEspecificado) {
+      sumaMontos = +data.total;
+      if (isNaN(sumaMontos) || sumaMontos < 0) {
+        throw new Error('El Total del Recibo en data.total debe ser un valor numérico mayor o igual a cero');
+      }
+    } else if (documentos.length > 0) {
+      for (let i = 0; i < documentos.length; i++) {
+        let montoNumerico = +documentos[i]['monto'];
         sumaMontos += parseFloat(montoNumerico.toFixed(config.decimals));
       }
+    }
+
+    if (documentos.length === 0 && !(sumaMontos > 0)) {
+      throw new Error('Debe especificar el Total del Recibo en data.total (mayor a cero) cuando no hay Documentos Asociados');
     }
 
     let dTotOpe = sumaMontos,

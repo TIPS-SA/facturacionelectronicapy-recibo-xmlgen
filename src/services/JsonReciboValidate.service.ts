@@ -756,6 +756,10 @@ class JSonReciboValidateService {
   }
 
   public generateDatosTotalesValidate(params: any, data: any) {
+    const sinDocumentos = !data['documentoAsociado'] || (Array.isArray(data['documentoAsociado']) && data['documentoAsociado'].length === 0);
+    if (sinDocumentos && !(+data['total'] > 0)) {
+      this.errors.push('Debe especificar el Total del Recibo en data.total (mayor a cero) cuando no hay Documentos Asociados');
+    }
     if (data['moneda'] != 'PYG' && data['condicionTipoCambio'] == 1) {
       if (!data['cambio']) {
         this.errors.push(
